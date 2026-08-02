@@ -1,0 +1,631 @@
+# the first step is to load all of the birth cohort sweep data from sweeps
+# 1 through 10 from stata files
+  
+library(tidyverse)
+library(haven)
+library(TIDAL)
+library(dplyr)
+library(psych)
+
+
+s01_full <- gus_cohort1_sw1_b_v4_protect
+s02_full <- gus_cohort1_sw2_b_nov11_protect
+s03_full <- gus_cohort1_sw3_b_nov11_protect
+s04_full <- gus_cohort1_sw4_b_nov11_protect
+s05_full <- gus_cohort1_sw5_b_protect
+s06_full <- gus_cohort1_sw6_b_protect
+s07_full <- gus_bc1sweep7_protect
+s08_full <- gus_cohort1_sw8_b_protect
+s09_full <- gus_bc1sweep9_protect
+s10_full <- gus_bc1sweep10_protect
+
+
+# remove variable names with the character "_"
+names(s09_full) <- gsub("_", "", names(s09_full))
+
+
+# make sure the names of the "Idnumber" variable in each data frame are the same
+s09_full <- s09_full %>%
+  rename(Idnumber = IDNumber)
+s10_full <- s10_full %>%
+  rename(Idnumber = IDNumber)
+
+
+# add suffixes "_01", "_02" etc. at end of each variable name
+s01_full <- s01_full %>%
+  rename_with(~ paste0(.x, "_01"), .cols = -Idnumber)
+s02_full <- s02_full %>%
+  rename_with(~ paste0(.x, "_02"), .cols = -Idnumber)
+s03_full <- s03_full %>%
+  rename_with(~ paste0(.x, "_03"), .cols = -Idnumber)
+s04_full <- s04_full %>%
+  rename_with(~ paste0(.x, "_04"), .cols = -Idnumber)
+s05_full <- s05_full %>%
+  rename_with(~ paste0(.x, "_05"), .cols = -Idnumber)
+s06_full <- s06_full %>%
+  rename_with(~ paste0(.x, "_06"), .cols = -Idnumber)
+s07_full <- s07_full %>%
+  rename_with(~ paste0(.x, "_07"), .cols = -Idnumber)
+s08_full <- s08_full %>%
+  rename_with(~ paste0(.x, "_08"), .cols = -Idnumber)
+s09_full <- s09_full %>%
+  rename_with(~ paste0(.x, "_09"), .cols = -Idnumber)
+s10_full <- s10_full %>%
+  rename_with(~ paste0(.x, "_10"), .cols = -Idnumber)
+
+
+# create smaller dataframes with only the variables of interest, remove labels
+# for missing data values, rename variables, and add a "present" variable to
+# keep track of attrition
+
+
+# sweep 1
+s01 <- select(s01_full, Idnumber, ALaSNimd_01, DaEqv5_01, DaEqvinc_01, 
+              DaMedu04_01)
+s01 <- rename(s01, AreaDeprivation = ALaSNimd_01, IncomeQuintiles = 
+                DaEqv5_01, Income = DaEqvinc_01, Education = DaMedu04_01)
+s01 <- s01 %>% 
+  mutate(
+    across(c(IncomeQuintiles, Income, Education), 
+           ~ replace(., . %in% c(-3, -1), NA))
+  )
+s01 <- mutate(s01, Present_01 = TRUE)
+
+
+# sweep 2
+s02 <- select(s02_full, Idnumber, DbHGrsp01_02, DbHGagC_02, MbHGsx1_02, 
+              DbHdas02_02, DbHGnp01_02, DbHGmag5_02, DbHGprim_02, MbHdas04_02, 
+              MbHdas05_02, MbHdas06_02)
+s02 <- rename(s02, NatMother1 = DbHGrsp01_02, Age_02 = DbHGagC_02, Sex = 
+                MbHGsx1_02, MD1 = DbHdas02_02, NatParents = DbHGnp01_02, 
+              MotherAge = DbHGmag5_02, Parity = DbHGprim_02, DASSa1 = 
+                MbHdas04_02, DASSb1 = MbHdas05_02, DASSc1 = MbHdas06_02)
+s02 <- s02 %>% 
+  mutate(
+    across(c(NatParents), ~ replace(., . %in% c(0), NA))
+  )
+s02 <- mutate(s02, Present_02 = TRUE)
+
+
+# sweep 3
+s03 <- select(s03_full, Idnumber)
+s03 <- mutate(s03, Present_03 = TRUE)
+
+
+# sweep 4
+s04 <- select(s04_full, Idnumber, DdHGagC_04, DdDsdto1_04, DdDsdem1_04, 
+              DdDsdco1_04, DdDsdhy1_04, DdDsdpr1_04, MdSDQ03_04, MdSDQ08_04, 
+              MdSDQ13_04, MdSDQ16_04, MdSDQ24_04, MdSDQ05_04, MdSDQ07_04, 
+              MdSDQ12_04, MdSDQ18_04, MdSDQ22_04, MdSDQ02_04, MdSDQ10_04, 
+              MdSDQ15_04, MdSDQ21_04, MdSDQ25_04, MdSDQ06_04, MdSDQ11_04, 
+              MdSDQ14_04, MdSDQ19_04, MdSDQ23_04, DdHGrsp01_04, DdHdas02_04, 
+              MdHdas04_04, MdHdas05_04, MdHdas06_04)
+s04 <- rename(s04, Age_04 = DdHGagC_04, SDQtotal_04 = DdDsdto1_04, Emotional_04
+              = DdDsdem1_04, Conduct_04 = DdDsdco1_04, Hyperactivity_04 = 
+                DdDsdhy1_04, Peer_04 = DdDsdpr1_04, NatMother2 = 
+                DdHGrsp01_04, MD2 = DdHdas02_04, DASSa2 = MdHdas04_04
+              , DASSb2 = MdHdas05_04, DASSc2 = MdHdas06_04)
+s04 <- s04 %>% 
+  mutate(
+    across(c(MdSDQ03_04, MdSDQ08_04, MdSDQ13_04, MdSDQ16_04, MdSDQ24_04, 
+             MdSDQ05_04,MdSDQ07_04, MdSDQ12_04, MdSDQ18_04, MdSDQ22_04, 
+             MdSDQ02_04, MdSDQ10_04, MdSDQ15_04, MdSDQ21_04, MdSDQ25_04, 
+             MdSDQ06_04, MdSDQ11_04, MdSDQ14_04, MdSDQ19_04, MdSDQ23_04), 
+           ~ replace(., . %in% c(-9, -8, -2, -3, -1, 4), NA))
+  )
+reverse_cols <- c("MdSDQ07_04", "MdSDQ21_04", "MdSDQ25_04", "MdSDQ11_04", 
+                  "MdSDQ14_04")
+s04 <- s04 %>%
+  mutate(
+    across(all_of(reverse_cols), ~ 4 - ., .names = "R{col}")
+  )
+s04 <- s04 %>% 
+  mutate(
+    across(c(SDQtotal_04, Emotional_04, Conduct_04, Hyperactivity_04, 
+             Peer_04), 
+           ~ replace(., . %in% c(-3), NA))
+  )
+
+
+# derived variables for sweep 4
+s04 <- s04 %>% 
+  mutate(
+    Internalising_04 = Emotional_04 + Peer_04, 
+    Externalising_04 = Conduct_04 + Hyperactivity_04
+  ) 
+s04 <- mutate(s04, Present_04 = TRUE)
+
+
+# sweep 5
+s05 <- select(s05_full, Idnumber, DeHGagC_05, DeDsdto1_05, DeDsdem1_05, 
+              DeDsdco1_05, DeDsdhy1_05, DeDsdpr1_05, MeSDQ03_05, MeSDQ08_05, 
+              MeSDQ13_05, MeSDQ16_05, MeSDQ24_05, MeSDQ05_05, MeSDQ07_05, 
+              MeSDQ12_05, MeSDQ18_05, MeSDQ22_05, MeSDQ02_05, MeSDQ10_05, 
+              MeSDQ15_05, MeSDQ21_05, MeSDQ25_05, MeSDQ06_05, MeSDQ11_05, 
+              MeSDQ14_05, MeSDQ19_05, MeSDQ23_05)
+s05 <- rename(s05, Age_05 = DeHGagC_05, SDQtotal_05 = DeDsdto1_05, Emotional_05
+              = DeDsdem1_05, Conduct_05 = DeDsdco1_05, Hyperactivity_05 = 
+                DeDsdhy1_05, Peer_05 = DeDsdpr1_05)
+s05 <- s05 %>% 
+  mutate(
+    across(c(MeSDQ03_05, MeSDQ08_05, 
+             MeSDQ13_05, MeSDQ16_05, MeSDQ24_05, MeSDQ05_05, MeSDQ07_05, 
+             MeSDQ12_05, MeSDQ18_05, MeSDQ22_05, MeSDQ02_05, MeSDQ10_05, 
+             MeSDQ15_05, MeSDQ21_05, MeSDQ25_05, MeSDQ06_05, MeSDQ11_05, 
+             MeSDQ14_05, MeSDQ19_05, MeSDQ23_05), 
+           ~ replace(., . %in% c(-9, -8, -2, -3, -1, 4), NA))
+  )
+reverse_cols <- c("MeSDQ07_05", "MeSDQ21_05", "MeSDQ25_05", "MeSDQ11_05", 
+                  "MeSDQ14_05")
+s05 <- s05 %>%
+  mutate(
+    across(all_of(reverse_cols), ~ 4 - ., .names = "R{col}")
+  )
+s05 <- s05 %>% 
+  mutate(
+    across(c(SDQtotal_05, Emotional_05, Conduct_05, Hyperactivity_05, 
+             Peer_05), 
+           ~ replace(., . %in% c(-3), NA))
+  )
+
+
+# derived variables for sweep 5
+s05 <- s05 %>% 
+  mutate(
+    Internalising_05 = Emotional_05 + Peer_05, 
+    Externalising_05 = Conduct_05 + Hyperactivity_05
+  ) 
+s05 <- mutate(s05, Present_05 = TRUE)
+
+
+# sweep 6
+s06 <- select(s06_full, Idnumber, DfHGagC_06, DfDsdto1_06, DfDsdem1_06, 
+              DfDsdco1_06, DfDsdhy1_06, DfDsdpr1_06, MfSDQ03_06, MfSDQ08_06, 
+              MfSDQ13_06, MfSDQ16_06, MfSDQ24_06, MfSDQ05_06, MfSDQ07_06, 
+              MfSDQ12_06, MfSDQ18_06, MfSDQ22_06, MfSDQ02_06, MfSDQ10_06, 
+              MfSDQ15_06, MfSDQ21_06, MfSDQ25_06, MfSDQ06_06, MfSDQ11_06, 
+              MfSDQ14_06, MfSDQ19_06, MfSDQ23_06)
+s06 <- rename(s06, Age_06 = DfHGagC_06, SDQtotal_06 = DfDsdto1_06, Emotional_06
+              = DfDsdem1_06, Conduct_06 = DfDsdco1_06, Hyperactivity_06 = 
+                DfDsdhy1_06, Peer_06 = DfDsdpr1_06)
+s06 <- s06 %>% 
+  mutate(
+    across(c(MfSDQ03_06, MfSDQ08_06, 
+             MfSDQ13_06, MfSDQ16_06, MfSDQ24_06, MfSDQ05_06, MfSDQ07_06, 
+             MfSDQ12_06, MfSDQ18_06, MfSDQ22_06, MfSDQ02_06, MfSDQ10_06, 
+             MfSDQ15_06, MfSDQ21_06, MfSDQ25_06, MfSDQ06_06, MfSDQ11_06, 
+             MfSDQ14_06, MfSDQ19_06, MfSDQ23_06), 
+           ~ replace(., . %in% c(-9, -8, -2, -3, -1, 4), NA))
+  )
+reverse_cols <- c("MfSDQ07_06", "MfSDQ21_06", "MfSDQ25_06", "MfSDQ11_06", 
+                  "MfSDQ14_06")
+s06 <- s06 %>%
+  mutate(
+    across(all_of(reverse_cols), ~ 4 - ., .names = "R{col}")
+  )
+s06 <- s06 %>% 
+  mutate(
+    across(c(SDQtotal_06, Emotional_06, Conduct_06, Hyperactivity_06, 
+             Peer_06), 
+           ~ replace(., . %in% c(-3), NA))
+  )
+
+
+# derived variables for sweep 6
+s06 <- s06 %>% 
+  mutate(
+    Internalising_06 = Emotional_06 + Peer_06, 
+    Externalising_06 = Conduct_06 + Hyperactivity_06
+  ) 
+s06 <- mutate(s06, Present_06 = TRUE)
+
+
+# sweep 7
+s07 <- select(s07_full, Idnumber, DgHGagC_07, DgDsdto1_07, DgDsdem1_07, 
+              DgDsdco1_07, DgDsdhy1_07, DgDsdpr1_07, MgSDQ03_07, MgSDQ08_07, 
+              MgSDQ13_07, MgSDQ16_07, MgSDQ24_07, MgSDQ05_07, MgSDQ07_07, 
+              MgSDQ12_07, MgSDQ18_07, MgSDQ22_07, MgSDQ02_07, MgSDQ10_07, 
+              MgSDQ15_07, MgSDQ21_07, MgSDQ25_07, MgSDQ06_07, MgSDQ11_07, 
+              MgSDQ14_07, MgSDQ19_07, MgSDQ23_07)
+s07 <- rename(s07, Age_07 = DgHGagC_07, SDQtotal_07 = DgDsdto1_07, Emotional_07
+              = DgDsdem1_07, Conduct_07 = DgDsdco1_07, Hyperactivity_07 = 
+                DgDsdhy1_07, Peer_07 = DgDsdpr1_07)
+s07 <- s07 %>% 
+  mutate(
+    across(c(MgSDQ03_07, MgSDQ08_07, 
+             MgSDQ13_07, MgSDQ16_07, MgSDQ24_07, MgSDQ05_07, MgSDQ07_07, 
+             MgSDQ12_07, MgSDQ18_07, MgSDQ22_07, MgSDQ02_07, MgSDQ10_07, 
+             MgSDQ15_07, MgSDQ21_07, MgSDQ25_07, MgSDQ06_07, MgSDQ11_07, 
+             MgSDQ14_07, MgSDQ19_07, MgSDQ23_07), 
+           ~ replace(., . %in% c(-9, -8, -2, -3, -1, 4), NA))
+  )
+reverse_cols <- c("MgSDQ07_07", "MgSDQ21_07", "MgSDQ25_07", "MgSDQ11_07", 
+                  "MgSDQ14_07")
+s07 <- s07 %>%
+  mutate(
+    across(all_of(reverse_cols), ~ 4 - ., .names = "R{col}")
+  )
+s07 <- s07 %>% 
+  mutate(
+    across(c(SDQtotal_07, Emotional_07, Conduct_07, Hyperactivity_07, 
+             Peer_07), 
+           ~ replace(., . %in% c(-3), NA))
+  )
+
+
+# derived variables for sweep 7
+s07 <- s07 %>% 
+  mutate(
+    Internalising_07 = Emotional_07 + Peer_07, 
+    Externalising_07 = Conduct_07 + Hyperactivity_07
+  ) 
+s07 <- mutate(s07, Present_07 = TRUE)
+
+
+# sweep 8
+s08 <- select(s08_full, Idnumber, DhHGagC_08, DhDsdto1_08, DhDsdem1_08, 
+              DhDsdco1_08, DhDsdhy1_08, DhDsdpr1_08, MhSDQ03_08, MhSDQ08_08, 
+              MhSDQ13_08, MhSDQ16_08, MhSDQ24_08, MhSDQ05_08, MhSDQ07_08, 
+              MhSDQ12_08, MhSDQ18_08, MhSDQ22_08, MhSDQ02_08, MhSDQ10_08, 
+              MhSDQ15_08, MhSDQ21_08, MhSDQ25_08, MhSDQ06_08, MhSDQ11_08, 
+              MhSDQ14_08, MhSDQ19_08, MhSDQ23_08)
+s08 <- rename(s08, Age_08 = DhHGagC_08, SDQtotal_08 = DhDsdto1_08, Emotional_08
+              = DhDsdem1_08, Conduct_08 = DhDsdco1_08, Hyperactivity_08 = 
+                DhDsdhy1_08, Peer_08 = DhDsdpr1_08)
+s08 <- s08 %>% 
+  mutate(
+    across(c(MhSDQ03_08, MhSDQ08_08, 
+             MhSDQ13_08, MhSDQ16_08, MhSDQ24_08, MhSDQ05_08, MhSDQ07_08, 
+             MhSDQ12_08, MhSDQ18_08, MhSDQ22_08, MhSDQ02_08, MhSDQ10_08, 
+             MhSDQ15_08, MhSDQ21_08, MhSDQ25_08, MhSDQ06_08, MhSDQ11_08, 
+             MhSDQ14_08, MhSDQ19_08, MhSDQ23_08), 
+           ~ replace(., . %in% c(-9, -8, -2, -3, -1, 4), NA))
+  )
+reverse_cols <- c("MhSDQ07_08", "MhSDQ21_08", "MhSDQ25_08", "MhSDQ11_08", 
+                  "MhSDQ14_08")
+s08 <- s08 %>%
+  mutate(
+    across(all_of(reverse_cols), ~ 4 - ., .names = "R{col}")
+  )
+s08 <- s08 %>% 
+  mutate(
+    across(c(SDQtotal_08, Emotional_08, Conduct_08, Hyperactivity_08, 
+             Peer_08), 
+           ~ replace(., . %in% c(-3), NA))
+  )
+
+
+# derived variables for sweep 8
+s08 <- s08 %>% 
+  mutate(
+    Internalising_08 = Emotional_08 + Peer_08, 
+    Externalising_08 = Conduct_08 + Hyperactivity_08
+  ) 
+s08 <- mutate(s08, Present_08 = TRUE)
+
+
+# sweep 9
+s09 <- select(s09_full, Idnumber, DiHGagC_09, DiDsdto1_09, DiDsdem1_09, 
+              DiDsdco1_09, DiDsdhy1_09, DiDsdpr1_09, MiSDQ03_09, MiSDQ08_09, 
+              MiSDQ13_09, MiSDQ16_09, MiSDQ24_09, MiSDQ05_09, MiSDQ07_09, 
+              MiSDQ12_09, MiSDQ18_09, MiSDQ22_09, MiSDQ02_09, MiSDQ10_09, 
+              MiSDQ15_09, MiSDQ21_09, MiSDQ25_09, MiSDQ06_09, MiSDQ11_09, 
+              MiSDQ14_09, MiSDQ19_09, MiSDQ23_09)
+s09 <- rename(s09, Age_09 = DiHGagC_09, SDQtotal_09 = DiDsdto1_09, Emotional_09
+              = DiDsdem1_09, Conduct_09 = DiDsdco1_09, Hyperactivity_09 = 
+                DiDsdhy1_09, Peer_09 = DiDsdpr1_09)
+s09 <- s09 %>% 
+  mutate(
+    across(c(MiSDQ03_09, MiSDQ08_09, 
+             MiSDQ13_09, MiSDQ16_09, MiSDQ24_09, MiSDQ05_09, MiSDQ07_09, 
+             MiSDQ12_09, MiSDQ18_09, MiSDQ22_09, MiSDQ02_09, MiSDQ10_09, 
+             MiSDQ15_09, MiSDQ21_09, MiSDQ25_09, MiSDQ06_09, MiSDQ11_09, 
+             MiSDQ14_09, MiSDQ19_09, MiSDQ23_09), 
+           ~ replace(., . %in% c(-9, -8, -2, -3, -1, 4), NA))
+  )
+reverse_cols <- c("MiSDQ07_09", "MiSDQ21_09", "MiSDQ25_09", "MiSDQ11_09", 
+                  "MiSDQ14_09")
+s09 <- s09 %>%
+  mutate(
+    across(all_of(reverse_cols), ~ 4 - ., .names = "R{col}")
+  )
+s09 <- s09 %>% 
+  mutate(
+    across(c(SDQtotal_09, Emotional_09, Conduct_09, Hyperactivity_09, 
+             Peer_09), 
+           ~ replace(., . %in% c(-3), NA))
+  )
+
+
+# derived variables for sweep 9
+s09 <- s09 %>% 
+  mutate(
+    Internalising_09 = Emotional_09 + Peer_09, 
+    Externalising_09 = Conduct_09 + Hyperactivity_09
+  ) 
+s09 <- mutate(s09, Present_09 = TRUE)
+
+
+# sweep 10
+s10 <- select(s10_full, Idnumber, Djhgagc_10, Djdsdto1_10, Djdsdem1_10, 
+              Djdsdco1_10, Djdsdhy1_10, Djdsdpr1_10, MjSDQ03_10, MjSDQ08_10, 
+              MjSDQ13_10, MjSDQ16_10, MjSDQ24_10, MjSDQ05_10, MjSDQ07_10, 
+              MjSDQ12_10, MjSDQ18_10, MjSDQ22_10, MjSDQ02_10, MjSDQ10_10, 
+              MjSDQ15_10, MjSDQ21_10, MjSDQ25_10, MjSDQ06_10, MjSDQ11_10, 
+              MjSDQ14_10, MjSDQ19_10, MjSDQ23_10)
+s10 <- rename(s10, Age_10 = Djhgagc_10, SDQtotal_10 = Djdsdto1_10, Emotional_10
+              = Djdsdem1_10, Conduct_10 = Djdsdco1_10, Hyperactivity_10 = 
+                Djdsdhy1_10, Peer_10 = Djdsdpr1_10)
+s10 <- s10 %>% 
+  mutate(
+    across(c(MjSDQ03_10, MjSDQ08_10, 
+             MjSDQ13_10, MjSDQ16_10, MjSDQ24_10, MjSDQ05_10, MjSDQ07_10, 
+             MjSDQ12_10, MjSDQ18_10, MjSDQ22_10, MjSDQ02_10, MjSDQ10_10, 
+             MjSDQ15_10, MjSDQ21_10, MjSDQ25_10, MjSDQ06_10, MjSDQ11_10, 
+             MjSDQ14_10, MjSDQ19_10, MjSDQ23_10), 
+           ~ replace(., . %in% c(-9, -8, -2, -3, -1, 4), NA))
+  )
+reverse_cols <- c("MjSDQ07_10", "MjSDQ21_10", "MjSDQ25_10", "MjSDQ11_10", 
+                  "MjSDQ14_10")
+s10 <- s10 %>%
+  mutate(
+    across(all_of(reverse_cols), ~ 4 - ., .names = "R{col}")
+  )
+s10 <- s10 %>% 
+  mutate(
+    across(c(SDQtotal_10, Emotional_10, Conduct_10, Hyperactivity_10, 
+             Peer_10), 
+           ~ replace(., . %in% c(-3), NA))
+  )
+
+
+# derived variables for sweep 10
+s10 <- s10 %>% 
+  mutate(
+    Internalising_10 = Emotional_10 + Peer_10, 
+    Externalising_10 = Conduct_10 + Hyperactivity_10
+  ) 
+s10 <- mutate(s10, Present_10 = TRUE)
+
+
+# create a data frame "merged" which merges all sweep data 
+s12 <- full_join(s01, s02, by = "Idnumber")
+s123 <- full_join(s12, s03, by = "Idnumber")
+s1234 <- full_join(s123, s04, by = "Idnumber")
+s12345 <- full_join(s1234, s05, by = "Idnumber")
+s123456 <- full_join(s12345, s06, by = "Idnumber")
+s1234567 <- full_join(s123456, s07, by = "Idnumber")
+s12345678 <- full_join(s1234567, s08, by = "Idnumber")
+s123456789 <- full_join(s12345678, s09, by = "Idnumber")
+merged <- full_join(s123456789, s10, by = "Idnumber")
+
+
+# apply inclusion and exclusion criteria to new data frame "mergedc"
+mergedc <- merged
+
+
+# excluded if missing data on area deprivation, income, education level of 
+# the mother, sex of the child, and age of the mother at the birth of the 
+# child
+mergedc <- mergedc %>% filter(!is.na(AreaDeprivation), !is.na(Income), 
+                              !is.na(Education), !is.na(Sex), !is.na(MotherAge))
+
+
+# respondent in sweeps 2 and 4 must be natural mother
+mergedc <- mergedc %>% filter(NatMother1 == 1, NatMother2 == 1)
+
+
+# excluded if missing MD data from sweeps 2 or 4
+mergedc <- mergedc %>% filter(MD1 != -1, MD2 != -1)
+
+
+# excluded if SDQ data available for fewer than two sweeps
+mergedc <- mergedc %>%
+  filter(rowSums(!is.na(pick(all_of(c("SDQtotal_04", "SDQtotal_05", 
+                                      "SDQtotal_06", "SDQtotal_07", 
+                                      "SDQtotal_08", "SDQtotal_09", 
+                                      "SDQtotal_10"
+        )))
+      )
+    ) >= 2
+  )
+
+
+# create new derived variables to implement MD typology
+
+
+mergedc$MD1cat15 <- mergedc$MD1
+mergedc <- mergedc %>%
+  mutate(
+    across(.cols = c("MD1cat15"),
+           ~ ifelse(is.na(.), ., ifelse(. <= 2, "0", "1")))
+  )
+
+
+mergedc$MD2cat15 <- mergedc$MD2
+mergedc <- mergedc %>%
+  mutate(
+    across(.cols = c("MD2cat15"),
+           ~ ifelse(is.na(.), ., ifelse(. <= 2, "0", "1")))
+  )
+
+
+mergedc <- mergedc %>%
+  mutate(
+    MD = case_when(
+      MD1cat15 == 0 & MD2cat15 == 0 ~ 0,
+      MD1cat15 == 1 & MD2cat15 == 0 ~ 1,
+      MD1cat15 == 0 & MD2cat15 == 1 ~ 2,
+      MD1cat15 == 1 & MD2cat15 == 1 ~ 3,
+      TRUE ~ NA_real_
+    )
+  )
+
+
+mergedc <- mergedc %>%
+  mutate(
+    MD = factor(
+      MD,
+      levels = c(0, 1, 2, 3),
+      labels = c("Low", "Decreasing", "Increasing", "Chronic_High")
+    )
+  )
+
+
+# create a long version of the data frame
+mergedcl <- pivot_longer(
+  mergedc,
+  cols = !c(Idnumber, AreaDeprivation, IncomeQuintiles, Income, Education, Sex,
+            NatMother1, NatMother2, MD1, MD1cat15, NatParents, MotherAge, 
+            Parity, DASSa1, DASSb1, DASSc1, MD2, MD2cat15, DASSa2, DASSb2, 
+            DASSc2, MD),
+  names_sep = "_",
+  names_to = c(".value", "Wave")
+)
+
+
+# create a wide version of the data frame
+mergedcw <- pivot_wider(
+  mergedcl,
+  values_from = !c(Idnumber, AreaDeprivation, IncomeQuintiles, Income, Education,
+                   Sex,NatMother1, NatMother2, MD1, MD1cat15, NatParents, 
+                   MotherAge, Parity, DASSa1, DASSb1, DASSc1, MD2, MD2cat15, 
+                   DASSa2, DASSb2, DASSc2, MD, Wave),
+  names_sep = "_",
+  names_from = Wave
+)
+
+
+# testing the psychometric properties of the DASS and SDQ from the selected 
+# sample
+
+# DASS
+items_DASS1 <- mergedc[, c("DASSa1", "DASSb1", "DASSc1")]
+names(items_DASS1) <- c("1", "2", "3")
+items_DASS2 <- mergedc[, c("DASSa2", "DASSb2", "DASSc2")]
+names(items_DASS2) <- c("1", "2", "3")
+
+DASS_combined <- rbind(items_DASS1, items_DASS2)
+
+alpha_combined_DASS <- psych::alpha(DASS_combined, use = "pairwise")
+
+# SDQ Internalising
+items_internalising_04 <- mergedc[, c("MdSDQ03_04", "MdSDQ08_04", "MdSDQ13_04",
+                                      "MdSDQ16_04", "MdSDQ24_04", "MdSDQ06_04", 
+                                      "RMdSDQ11_04", "RMdSDQ14_04", 
+                                      "MdSDQ19_04", "MdSDQ23_04")]
+names(items_internalising_04) <- c("1", "2", "3", "4", "5", "6", "7", "8", "9",
+                                   "10")
+items_internalising_05 <- mergedc[, c("MeSDQ03_05", "MeSDQ08_05", "MeSDQ13_05",
+                                      "MeSDQ16_05", "MeSDQ24_05", "MeSDQ06_05", 
+                                      "RMeSDQ11_05", "RMeSDQ14_05", 
+                                      "MeSDQ19_05", "MeSDQ23_05")]
+names(items_internalising_05) <- c("1", "2", "3", "4", "5", "6", "7", "8", "9",
+                                   "10")
+items_internalising_06 <- mergedc[, c("MfSDQ03_06", "MfSDQ08_06", "MfSDQ13_06",
+                                      "MfSDQ16_06", "MfSDQ24_06", "MfSDQ06_06", 
+                                      "RMfSDQ11_06", "RMfSDQ14_06", 
+                                      "MfSDQ19_06", "MfSDQ23_06")]
+names(items_internalising_06) <- c("1", "2", "3", "4", "5", "6", "7", "8", "9",
+                                   "10")
+items_internalising_07 <- mergedc[, c("MgSDQ03_07", "MgSDQ08_07", "MgSDQ13_07",
+                                      "MgSDQ16_07", "MgSDQ24_07", "MgSDQ06_07", 
+                                      "RMgSDQ11_07", "RMgSDQ14_07", 
+                                      "MgSDQ19_07", "MgSDQ23_07")]
+names(items_internalising_07) <- c("1", "2", "3", "4", "5", "6", "7", "8", "9",
+                                   "10")
+items_internalising_08 <- mergedc[, c("MhSDQ03_08", "MhSDQ08_08", "MhSDQ13_08",
+                                      "MhSDQ16_08", "MhSDQ24_08", "MhSDQ06_08", 
+                                      "RMhSDQ11_08", "RMhSDQ14_08", 
+                                      "MhSDQ19_08", "MhSDQ23_08")]
+names(items_internalising_08) <- c("1", "2", "3", "4", "5", "6", "7", "8", "9",
+                                   "10")
+items_internalising_09 <- mergedc[, c("MiSDQ03_09", "MiSDQ08_09", "MiSDQ13_09",
+                                      "MiSDQ16_09", "MiSDQ24_09", "MiSDQ06_09", 
+                                      "RMiSDQ11_09", "RMiSDQ14_09", 
+                                      "MiSDQ19_09", "MiSDQ23_09")]
+names(items_internalising_09) <- c("1", "2", "3", "4", "5", "6", "7", "8", "9",
+                                   "10")
+items_internalising_10 <- mergedc[, c("MjSDQ03_10", "MjSDQ08_10", "MjSDQ13_10",
+                                      "MjSDQ16_10", "MjSDQ24_10", "MjSDQ06_10", 
+                                      "RMjSDQ11_10", "RMjSDQ14_10", 
+                                      "MjSDQ19_10", "MjSDQ23_10")]
+names(items_internalising_10) <- c("1", "2", "3", "4", "5", "6", "7", "8", "9",
+                                   "10")
+
+internalising_combined <- rbind(items_internalising_04, items_internalising_05,
+                                items_internalising_06, items_internalising_07,
+                                items_internalising_08, items_internalising_09,
+                                items_internalising_10)
+
+alpha_combined_internalising <- psych::alpha(internalising_combined, 
+                                             use = "pairwise")
+
+
+# SDQ Externalising
+items_externalising_04 <- mergedc[, c("MdSDQ05_04", "RMdSDQ07_04", "MdSDQ12_04", 
+                                      "MdSDQ18_04", "MdSDQ22_04", "MdSDQ02_04",
+                                      "MdSDQ10_04", "MdSDQ15_04", "RMdSDQ21_04",
+                                      "RMdSDQ25_04")]
+names(items_externalising_04) <- c("1", "2", "3", "4", "5", "6", "7", "8", "9",
+                                   "10")
+items_externalising_05 <- mergedc[, c("MeSDQ05_05", "RMeSDQ07_05", "MeSDQ12_05", 
+                                      "MeSDQ18_05", "MeSDQ22_05", "MeSDQ02_05",
+                                      "MeSDQ10_05", "MeSDQ15_05", "RMeSDQ21_05",
+                                      "RMeSDQ25_05")]
+names(items_externalising_05) <- c("1", "2", "3", "4", "5", "6", "7", "8", "9",
+                                   "10")
+items_externalising_06 <- mergedc[, c("MfSDQ05_06", "RMfSDQ07_06", "MfSDQ12_06", 
+                                      "MfSDQ18_06", "MfSDQ22_06", "MfSDQ02_06",
+                                      "MfSDQ10_06", "MfSDQ15_06", "RMfSDQ21_06",
+                                      "RMfSDQ25_06")]
+names(items_externalising_06) <- c("1", "2", "3", "4", "5", "6", "7", "8", "9",
+                                   "10")
+items_externalising_07 <- mergedc[, c("MgSDQ05_07", "RMgSDQ07_07", "MgSDQ12_07", 
+                                      "MgSDQ18_07", "MgSDQ22_07", "MgSDQ02_07",
+                                      "MgSDQ10_07", "MgSDQ15_07", "RMgSDQ21_07",
+                                      "RMgSDQ25_07")]
+names(items_externalising_07) <- c("1", "2", "3", "4", "5", "6", "7", "8", "9",
+                                   "10")
+items_externalising_08 <- mergedc[, c("MhSDQ05_08", "RMhSDQ07_08", "MhSDQ12_08", 
+                                      "MhSDQ18_08", "MhSDQ22_08", "MhSDQ02_08",
+                                      "MhSDQ10_08", "MhSDQ15_08", "RMhSDQ21_08",
+                                      "RMhSDQ25_08")]
+names(items_externalising_08) <- c("1", "2", "3", "4", "5", "6", "7", "8", "9",
+                                   "10")
+items_externalising_09 <- mergedc[, c("MiSDQ05_09", "RMiSDQ07_09", "MiSDQ12_09", 
+                                      "MiSDQ18_09", "MiSDQ22_09", "MiSDQ02_09",
+                                      "MiSDQ10_09", "MiSDQ15_09", "RMiSDQ21_09",
+                                      "RMiSDQ25_09")]
+names(items_externalising_09) <- c("1", "2", "3", "4", "5", "6", "7", "8", "9",
+                                   "10")
+items_externalising_10 <- mergedc[, c("MjSDQ05_10", "RMjSDQ07_10", "MjSDQ12_10", 
+                                      "MjSDQ18_10", "MjSDQ22_10", "MjSDQ02_10",
+                                      "MjSDQ10_10", "MjSDQ15_10", "RMjSDQ21_10",
+                                      "RMjSDQ25_10")]
+names(items_externalising_10) <- c("1", "2", "3", "4", "5", "6", "7", "8", "9",
+                                   "10")
+
+externalising_combined <- rbind(items_externalising_04, items_externalising_05,
+                                items_externalising_06, items_externalising_07,
+                                items_externalising_08, items_externalising_09,
+                                items_externalising_10)
+
+alpha_combined_externalising <- psych::alpha(externalising_combined, 
+                                             use = "pairwise")
+
+
+cat("Cronbach's alpha for DASS depression is ", 
+            round(alpha_combined_DASS$total$raw_alpha, 3), "\n", 
+            "Cronbach's alpha for SDQ internalising is ", 
+            round(alpha_combined_internalising$total$raw_alpha, 3), "\n",
+            "Cronbach's alpha for SDQ externalising is ", 
+            round(alpha_combined_externalising$total$raw_alpha, 3))
+
+# write a local file for TIDAL application to read
+write.csv(mergedcw, "/Users/hugofraser/Local Documents/GUS2026/mergedcw.csv", 
+          row.names = FALSE)
+
+
+# open TIDAL and fit trajectories
+launchTIDAL(display = "default")
